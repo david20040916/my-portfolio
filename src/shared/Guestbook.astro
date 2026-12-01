@@ -1,0 +1,87 @@
+---
+// 留言板（共用）：site.config.mjs 的 backend 填 'vercel' 才會出現，資料走 /api/guestbook。
+// 放在聯絡表單下面（ContactForm.astro 會帶出來），10 種風格都有。
+// 表單沿用風格自己的 .form .field .btn .form-msg；留言列表的樣式在最下面，用 currentColor 跟著風格的字色走。
+import { config } from '../lib/site';
+const on = config.backend === 'vercel';
+---
+{on && (
+  <div class="gb" data-guestbook>
+    <p class="gb-title">留言板</p>
+    <form class="form">
+      <div class="field"><label for="gb-name">名字</label><input id="gb-name" name="name" required maxlength="40" /></div>
+      <div class="field"><label for="gb-msg">留言</label><textarea id="gb-msg" name="message" rows="3" required maxlength="300"></textarea></div>
+      <input class="hp" name="website" tabindex="-1" autocomplete="off" aria-hidden="true" />
+      <button class="btn" type="submit">留言</button>
+      <p class="form-msg" role="status" aria-live="polite"></p>
+    </form>
+    <ol class="gb-list" aria-live="polite"><li class="gb-empty">載入中…</li></ol>
+  </div>
+)}
+<script>
+  const box = document.querySelector<HTMLElement>('[data-guestbook]');
+  if (box) {
+    const form = box.querySelector('form')!;
+    const list = box.querySelector('.gb-list')!;
+    const msg = box.querySelector('.form-msg')!;
+    const btn = form.querySelector('button')!;
+
+    // 把一則留言變成畫面上的一行（用 textContent，別人留的 HTML 不會被執行）
+    const row = (it: { name: string; message: string; at: string }) => {
+      const li = document.createElement('li');
+      const head = document.createElement('p');
+      head.className = 'gb-head';
+      head.textContent = `${it.name} · ${new Date(it.at).toLocaleDateString('zh-TW')}`;
+      const body = document.createElement('p');
+      body.textContent = it.message;
+      li.append(head, body);
+      return li;
+    };
+
+    // 讀留言：GET /api/guestbook
+    const load = async () => {
+      try {
+        const data = await (await fetch('/api/guestbook')).json();
+        if (!data.ok) throw new Error(data.error);
+        list.replaceChildren(...data.items.map(row));
+        if (!data.items.length) list.innerHTML = '<li class="gb-empty">還沒有人留言，當第一個吧。</li>';
+      } catch (err) {
+        list.innerHTML = '';
+        const li = document.createElement('li');
+        li.className = 'gb-empty';
+        li.textContent = `留言讀不到：${(err as Error).message}`;
+        list.append(li);
+      }
+    };
+
+    // 送留言：POST /api/guestbook
+    form.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      btn.disabled = true; msg.textContent = '送出中…';
+      try {
+        const res = await fetch('/api/guestbook', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(Object.fromEntries(new FormData(form))),
+        });
+        const data = await res.json();
+        if (!data.ok) throw new Error(data.error);
+        form.reset(); msg.textContent = '留言成功！';
+        await load();
+      } catch (err) {
+        msg.textContent = `沒送出去：${(err as Error).message}`;
+      } finally { btn.disabled = false; }
+    });
+
+    load();
+  }
+</script>
+<style is:global>
+  .gb { margin-top: 48px; }
+  .gb-title { font-weight: 700; margin-bottom: 12px; }
+  .gb-list { list-style: none; margin: 24px 0 0; padding: 0; border-top: 1px solid color-mix(in srgb, currentColor 20%, transparent); }
+  .gb-list li { padding: 14px 0; border-bottom: 1px solid color-mix(in srgb, currentColor 20%, transparent); overflow-wrap: anywhere; }
+  .gb-list p { margin: 0; }
+  .gb-head { font-size: .82em; opacity: .6; margin-bottom: 4px !important; }
+  .gb-empty { opacity: .6; }
+</style>

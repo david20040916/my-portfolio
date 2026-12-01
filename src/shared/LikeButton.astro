@@ -1,0 +1,46 @@
+---
+// 按讚按鈕（共用）：site.config.mjs 的 backend 填 'vercel' 才會出現，資料走 /api/likes?id=…
+// 用法：<LikeButton id={entry.id} />，id 是作品代號（每個作品各算各的）
+// 浮在畫面右下角，所以 10 種風格都放在作品頁最後一行就好，不用配合版面。
+import { config } from '../lib/site';
+interface Props { id: string }
+const { id } = Astro.props;
+const on = config.backend === 'vercel';
+---
+{on && (
+  <button type="button" class="like" data-like={id} aria-label="按讚">
+    <span class="like-icon" aria-hidden="true">♥</span>
+    <span class="like-n">–</span>
+  </button>
+)}
+<script>
+  document.querySelectorAll<HTMLButtonElement>('button[data-like]').forEach(async (btn) => {
+    const api = `/api/likes?id=${encodeURIComponent(btn.dataset.like!)}`;
+    const n = btn.querySelector('.like-n')!;
+
+    // 讀讚數：GET
+    try {
+      const data = await (await fetch(api)).json();
+      if (data.ok) n.textContent = String(data.count);
+    } catch {}
+
+    // 按讚：POST，回來的是新的數字
+    btn.addEventListener('click', async () => {
+      btn.disabled = true;
+      try {
+        const data = await (await fetch(api, { method: 'POST' })).json();
+        if (data.ok) { n.textContent = String(data.count); btn.dataset.liked = '1'; }
+      } finally { btn.disabled = false; }
+    });
+  });
+</script>
+<style is:global>
+  .like { position: fixed; right: 20px; bottom: calc(20px + env(safe-area-inset-bottom)); z-index: 60;
+    display: inline-flex; align-items: center; gap: 8px; min-height: 48px; padding: 0 18px; border-radius: 999px;
+    border: 0; background: #111; color: #fff; font: 600 15px/1 system-ui, sans-serif; cursor: pointer;
+    box-shadow: 0 6px 20px rgba(0, 0, 0, .18); transition: transform .2s, background .2s; }
+  .like:hover { transform: translateY(-2px); }
+  .like[data-liked] { background: #E0245E; }
+  .like:disabled { opacity: .7; }
+  .like-icon { font-size: 18px; }
+</style>
