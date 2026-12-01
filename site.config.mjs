@@ -6,7 +6,7 @@ export default {
   theme: '02-bento',          // 風格
   accent: '',                 // 想換主色就填色碼，例如 '#1F5FAF'；空白＝用風格自己的顏色
   contactEndpoint: '',        // 聯絡表單的 Worker 網址（做完 contact-worker 再填）；空白＝只顯示 Email 按鈕
-  backend: '',                // 留言板＋按讚（放 Vercel 才有）：填 'vercel' 就打開，教學見 api/README.md
+  backend: 'vercel',          // 留言板＋按讚（放 Vercel 才有）：填 'vercel' 就打開，教學見 api/README.md
   lang: 'zh-Hant',
   siteUrl: 'https://example.github.io', // 上線後的網址（GitHub Actions 會自動帶，不用改）
 };
