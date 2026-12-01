@@ -1,5 +1,6 @@
 ---
 import './styles.css';
+import './neo.css';
 import Seo from '../../shared/Seo.astro';
 import Nav from './components/Nav.astro';
 import Footer from './components/Footer.astro';
@@ -11,6 +12,7 @@ const { title, description, image, page = '' } = Astro.props;
 <html lang={config.lang}>
 <head>
   <Seo title={title} description={description} image={image} />
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo+Black&amp;family=Space+Grotesk:wght@400;500;600;700&amp;family=Noto+Sans+TC:wght@900&amp;display=swap" />
 </head>
 <body data-page={page}>
   <a class="skip" href="#main">跳到內容</a>
